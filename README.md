@@ -1,97 +1,77 @@
+# VitalYTAnalyzer
 
-# VitalYTAnalyzer - YouTube Channel Statistics Analyzer
+A small Go application that retrieves public channel statistics from the YouTube Data API v3.
 
 ## Overview
-VitalYTAnalyzer is a Go application that utilizes the YouTube API to fetch statistics for a specific channel. It provides insights into subscriber count, video count, and channel start date.
 
-__Important Note:__ The YouTube API provides real-time data, and the numbers retrieved represent the most up-to-date information as of the time of the API request. Differences between API statistics and those displayed on the YouTube website may arise due to real-time updates, processing delays, or data caching on the website.
+VitalYTAnalyzer requests information for a configured YouTube channel and prints:
+
+- Channel ID
+- Channel title
+- Subscriber count
+- Video count
+- Channel creation date
+
+The channel creation date is parsed from the API's RFC 3339 timestamp and displayed as `YYYY-MM-DD`.
+
+## Technology
+
+- **Language:** Go
+- **API:** YouTube Data API v3
+- **Dependency:** `google.golang.org/api`
 
 ## Prerequisites
-1. __Google Cloud Project:__
 
-	+ Create a Google Cloud Project:  [Google Cloud Console](https://console.cloud.google.com/).
-	+ Enable the YouTube Data API v3 for your project.
-2. __API Key:__
+- Go installed and available on your `PATH`.
+- A Google Cloud project with YouTube Data API v3 enabled.
+- An API key with access to the YouTube Data API.
 
-	+ Generate an API key in the Google Cloud Console.
-3. __Go Language:__
+## Setup
 
-	+ Install Go: [Go Installation Guide](https://go.dev/doc/install).
+1. Clone the repository:
 
-## Installation
-1. __Clone the repository:__
-```
-git clone https://github.com/yourusername/VitalYTAnalyzer.git
-cd VitalYTAnalyzer
-```
-2. __Set up your API key:__
+   ```bash
+   git clone https://github.com/LousyCake/VitalYTAnalyzer.git
+   cd VitalYTAnalyzer
+   ```
 
-	+ Open __main.go.__
-	+ Replace __"YOUR_API_KEY"__ with your actual API key.
+2. Initialize a Go module if the repository does not already contain one:
 
-3. __Run the application:__
+   ```bash
+   go mod init github.com/LousyCake/VitalYTAnalyzer
+   ```
 
-```
+3. Install the Google API client dependency:
+
+   ```bash
+   go get google.golang.org/api/youtube/v3
+   ```
+
+4. Configure a valid API key in the `apiKey` constant in `main.go`. The target channel ID is also configured in the source.
+
+   **Credential handling:** the current implementation reads the key from source code. Do not commit a real API key. Use a restricted key for local testing and rotate it if it is exposed. Environment-based configuration is a recommended improvement.
+
+## Run
+
+```bash
 go run main.go
 ```
-## Usage
 
-### Fetch Channel Statistics
-To fetch statistics for a specific channel, modify the __'Id'__ parameter in __'service.Channels.List().Id("YOUR_CHANNEL_ID").Do()'__.
+## Example output
 
-### Interpretation
-+ Subscriber Count: Represents the number of subscribers to the channel.
-+ Video Count: Indicates the total number of videos on the channel.
-+ Channel Start Date: Displays the date when the channel was created.
+The application prints the channel details to standard output. The exact values depend on the configured channel and the API response at the time of execution.
 
-### Example
-```
-package main
+## Implementation notes
 
-import (
-	"context"
-	"fmt"
-	"log"
-	"time"
+This is a focused API-integration example rather than a full analytics platform. It currently queries one configured channel and does not expose command-line flags, persistent storage, or automated tests.
 
-	"google.golang.org/api/option"
-	"google.golang.org/api/youtube/v3"
-)
+Potential extensions include:
 
-const apiKey = "YOUR_API_KEY"
+- Reading channel IDs and API credentials from environment variables or command-line flags.
+- Adding structured output formats such as JSON or CSV.
+- Handling quota errors and transient API failures with clearer diagnostics.
+- Adding unit tests around response handling and date parsing.
 
-func main() {
-	ctx := context.Background()
+## License
 
-	service, err := youtube.NewService(ctx, option.WithAPIKey(apiKey))
-	if err != nil {
-		log.Fatalf("Error creating YouTube service: %v", err)
-	}
-
-	// Example: Fetching channel statistics for a specific channel
-	part := []string{"id", "snippet", "contentDetails", "statistics"}
-	channelStats, err := service.Channels.List(part).Id("YOUR_CHANNEL_ID").Do()
-	if err != nil {
-		log.Fatalf("Error fetching channel statistics: %v", err)
-	}
-
-	// Accessing and printing channel details
-	if len(channelStats.Items) > 0 {
-		channel := channelStats.Items[0]
-		fmt.Printf("Channel ID: %s\n", channel.Id)
-		fmt.Printf("Channel Title: %s\n", channel.Snippet.Title)
-		fmt.Printf("Subscriber Count: %d\n", channel.Statistics.SubscriberCount)
-		fmt.Printf("Video Count: %d\n", channel.Statistics.VideoCount)
-
-		// Channel start date (publishedAt in snippet)
-		startDate, err := time.Parse(time.RFC3339, channel.Snippet.PublishedAt)
-		if err == nil {
-			fmt.Printf("Channel Start Date: %s\n", startDate.Format("2006-01-02"))
-		} else {
-			fmt.Println("Error parsing channel start date:", err)
-		}
-	} else {
-		fmt.Println("No channel statistics found.")
-	}
-}
-```
+See the repository's [LICENSE](./LICENSE) file.
